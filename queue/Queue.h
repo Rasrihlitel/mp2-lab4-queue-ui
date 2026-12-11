@@ -38,6 +38,29 @@ public:
 			}
 		}
 	}
+	Queue<T>& operator=(const Queue<T>& obj) {
+		if (this != &obj) {
+			if (memSize != obj.memSize) {
+				delete[] pMem;
+				memSize = obj.memSize;
+				pMem = new T[memSize];
+			}
+			head = obj.head;
+			tail = obj.tail;
+			size = obj.size;
+			for (int i = 0; i < memSize; i++) {
+				pMem[i] = obj.pMem[i];
+			}
+		}
+		return *this;
+	}
+	T& front() { return pMem[head]; }
+	const T& front() const { return pMem[head]; }
+	T& back() { return pMem[tail]; }
+	const T& back() const { return pMem[tail]; }
+	void clear() { head = 0; tail = -1; size = 0; }
+	int getSize() const { return size; }
+	int getCapacity() const { return memSize; }
 	void push(const T& el) {
 		if (tail == memSize - 1) tail = -1;
 		tail++;
@@ -51,7 +74,7 @@ public:
 		size--;
 		return temp;
 	}
-	bool isFull() {return size == memSize}
+	bool isFull() { return size == memSize; }
 	bool isEmpty() { return !size; }
 };
 

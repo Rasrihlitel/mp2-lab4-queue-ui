@@ -40,16 +40,25 @@ namespace CppWinForm1 {
 	private: System::Windows::Forms::Label^ label3;
 	private: System::Windows::Forms::Label^ label4;
 	private: System::Windows::Forms::Label^ label5;
-	private: System::Windows::Forms::TextBox^ textBox1;
+	private: System::Windows::Forms::TextBox^ chance_task;
+
 	private: System::Windows::Forms::Label^ label6;
-	private: System::Windows::Forms::TextBox^ textBox2;
+	private: System::Windows::Forms::TextBox^ clock_cycle_time;
+
 	private: System::Windows::Forms::Label^ label7;
-	private: System::Windows::Forms::TextBox^ textBox3;
+	private: System::Windows::Forms::TextBox^ processors_per_task1;
+
+
 	private: System::Windows::Forms::Label^ label8;
-	private: System::Windows::Forms::TextBox^ textBox4;
-	private: System::Windows::Forms::Button^ button1;
-	private: System::Windows::Forms::Button^ button2;
-	private: System::Windows::Forms::Button^ button3;
+	private: System::Windows::Forms::TextBox^ cycles_per_task1;
+
+	private: System::Windows::Forms::Button^ start_button;
+	private: System::Windows::Forms::Button^ pause_button;
+	private: System::Windows::Forms::Button^ reset_button;
+
+
+
+
 	private: System::Windows::Forms::Button^ button4;
 	private: System::Windows::Forms::Button^ button5;
 	private: System::Windows::Forms::Button^ button6;
@@ -71,8 +80,10 @@ namespace CppWinForm1 {
 	private: System::Windows::Forms::Label^ label18;
 	private: System::Windows::Forms::Label^ label20;
 	private: System::Windows::Forms::Label^ label21;
-	private: System::Windows::Forms::Label^ label19;
-	private: System::Windows::Forms::Label^ label22;
+	private: System::Windows::Forms::Label^ number_processors;
+	private: System::Windows::Forms::Label^ running_tasks;
+
+
 	private: System::Windows::Forms::Label^ label23;
 	private: System::Windows::Forms::Label^ label24;
 	private: System::Windows::Forms::Label^ label25;
@@ -81,6 +92,11 @@ namespace CppWinForm1 {
 	private: System::Windows::Forms::Label^ label28;
 	private: System::Windows::Forms::Label^ label29;
 	private: System::Windows::Forms::Label^ label30;
+	private: System::Windows::Forms::TextBox^ processors_per_task2;
+	private: System::Windows::Forms::TextBox^ cycles_per_task2;
+
+
+
 	protected:
 
 
@@ -104,16 +120,16 @@ namespace CppWinForm1 {
 			this->label3 = (gcnew System::Windows::Forms::Label());
 			this->label4 = (gcnew System::Windows::Forms::Label());
 			this->label5 = (gcnew System::Windows::Forms::Label());
-			this->textBox1 = (gcnew System::Windows::Forms::TextBox());
+			this->chance_task = (gcnew System::Windows::Forms::TextBox());
 			this->label6 = (gcnew System::Windows::Forms::Label());
-			this->textBox2 = (gcnew System::Windows::Forms::TextBox());
+			this->clock_cycle_time = (gcnew System::Windows::Forms::TextBox());
 			this->label7 = (gcnew System::Windows::Forms::Label());
-			this->textBox3 = (gcnew System::Windows::Forms::TextBox());
+			this->processors_per_task1 = (gcnew System::Windows::Forms::TextBox());
 			this->label8 = (gcnew System::Windows::Forms::Label());
-			this->textBox4 = (gcnew System::Windows::Forms::TextBox());
-			this->button1 = (gcnew System::Windows::Forms::Button());
-			this->button2 = (gcnew System::Windows::Forms::Button());
-			this->button3 = (gcnew System::Windows::Forms::Button());
+			this->cycles_per_task1 = (gcnew System::Windows::Forms::TextBox());
+			this->start_button = (gcnew System::Windows::Forms::Button());
+			this->pause_button = (gcnew System::Windows::Forms::Button());
+			this->reset_button = (gcnew System::Windows::Forms::Button());
 			this->button4 = (gcnew System::Windows::Forms::Button());
 			this->button5 = (gcnew System::Windows::Forms::Button());
 			this->button6 = (gcnew System::Windows::Forms::Button());
@@ -135,8 +151,8 @@ namespace CppWinForm1 {
 			this->label18 = (gcnew System::Windows::Forms::Label());
 			this->label20 = (gcnew System::Windows::Forms::Label());
 			this->label21 = (gcnew System::Windows::Forms::Label());
-			this->label19 = (gcnew System::Windows::Forms::Label());
-			this->label22 = (gcnew System::Windows::Forms::Label());
+			this->number_processors = (gcnew System::Windows::Forms::Label());
+			this->running_tasks = (gcnew System::Windows::Forms::Label());
 			this->label23 = (gcnew System::Windows::Forms::Label());
 			this->label24 = (gcnew System::Windows::Forms::Label());
 			this->label25 = (gcnew System::Windows::Forms::Label());
@@ -145,6 +161,8 @@ namespace CppWinForm1 {
 			this->label28 = (gcnew System::Windows::Forms::Label());
 			this->label29 = (gcnew System::Windows::Forms::Label());
 			this->label30 = (gcnew System::Windows::Forms::Label());
+			this->processors_per_task2 = (gcnew System::Windows::Forms::TextBox());
+			this->cycles_per_task2 = (gcnew System::Windows::Forms::TextBox());
 			this->SuspendLayout();
 			// 
 			// label1
@@ -202,12 +220,12 @@ namespace CppWinForm1 {
 			this->label5->TabIndex = 4;
 			this->label5->Text = L"Chance of receiving tasks";
 			// 
-			// textBox1
+			// chance_task
 			// 
-			this->textBox1->Location = System::Drawing::Point(205, 69);
-			this->textBox1->Name = L"textBox1";
-			this->textBox1->Size = System::Drawing::Size(70, 22);
-			this->textBox1->TabIndex = 5;
+			this->chance_task->Location = System::Drawing::Point(205, 69);
+			this->chance_task->Name = L"chance_task";
+			this->chance_task->Size = System::Drawing::Size(70, 22);
+			this->chance_task->TabIndex = 5;
 			// 
 			// label6
 			// 
@@ -220,12 +238,13 @@ namespace CppWinForm1 {
 			this->label6->TabIndex = 6;
 			this->label6->Text = L"Clock cycle time";
 			// 
-			// textBox2
+			// clock_cycle_time
 			// 
-			this->textBox2->Location = System::Drawing::Point(205, 99);
-			this->textBox2->Name = L"textBox2";
-			this->textBox2->Size = System::Drawing::Size(70, 22);
-			this->textBox2->TabIndex = 7;
+			this->clock_cycle_time->Cursor = System::Windows::Forms::Cursors::IBeam;
+			this->clock_cycle_time->Location = System::Drawing::Point(205, 99);
+			this->clock_cycle_time->Name = L"clock_cycle_time";
+			this->clock_cycle_time->Size = System::Drawing::Size(70, 22);
+			this->clock_cycle_time->TabIndex = 7;
 			// 
 			// label7
 			// 
@@ -238,12 +257,12 @@ namespace CppWinForm1 {
 			this->label7->TabIndex = 8;
 			this->label7->Text = L"Processors per task";
 			// 
-			// textBox3
+			// processors_per_task1
 			// 
-			this->textBox3->Location = System::Drawing::Point(205, 129);
-			this->textBox3->Name = L"textBox3";
-			this->textBox3->Size = System::Drawing::Size(70, 22);
-			this->textBox3->TabIndex = 9;
+			this->processors_per_task1->Location = System::Drawing::Point(205, 129);
+			this->processors_per_task1->Name = L"processors_per_task1";
+			this->processors_per_task1->Size = System::Drawing::Size(30, 22);
+			this->processors_per_task1->TabIndex = 9;
 			// 
 			// label8
 			// 
@@ -256,45 +275,46 @@ namespace CppWinForm1 {
 			this->label8->TabIndex = 10;
 			this->label8->Text = L"Clock cycles per task";
 			// 
-			// textBox4
+			// cycles_per_task1
 			// 
-			this->textBox4->Location = System::Drawing::Point(205, 159);
-			this->textBox4->Name = L"textBox4";
-			this->textBox4->Size = System::Drawing::Size(70, 22);
-			this->textBox4->TabIndex = 11;
+			this->cycles_per_task1->Location = System::Drawing::Point(205, 159);
+			this->cycles_per_task1->Name = L"cycles_per_task1";
+			this->cycles_per_task1->Size = System::Drawing::Size(30, 22);
+			this->cycles_per_task1->TabIndex = 11;
 			// 
-			// button1
+			// start_button
 			// 
-			this->button1->BackColor = System::Drawing::Color::LawnGreen;
-			this->button1->Font = (gcnew System::Drawing::Font(L"Microsoft Sans Serif", 9));
-			this->button1->Location = System::Drawing::Point(15, 194);
-			this->button1->Name = L"button1";
-			this->button1->Size = System::Drawing::Size(114, 44);
-			this->button1->TabIndex = 12;
-			this->button1->Text = L"Start";
-			this->button1->UseVisualStyleBackColor = false;
+			this->start_button->BackColor = System::Drawing::Color::LawnGreen;
+			this->start_button->Font = (gcnew System::Drawing::Font(L"Microsoft Sans Serif", 9));
+			this->start_button->Location = System::Drawing::Point(15, 194);
+			this->start_button->Name = L"start_button";
+			this->start_button->Size = System::Drawing::Size(114, 44);
+			this->start_button->TabIndex = 12;
+			this->start_button->Text = L"Start";
+			this->start_button->UseVisualStyleBackColor = false;
 			// 
-			// button2
+			// pause_button
 			// 
-			this->button2->BackColor = System::Drawing::Color::Orange;
-			this->button2->Font = (gcnew System::Drawing::Font(L"Microsoft Sans Serif", 9));
-			this->button2->Location = System::Drawing::Point(161, 194);
-			this->button2->Name = L"button2";
-			this->button2->Size = System::Drawing::Size(114, 44);
-			this->button2->TabIndex = 13;
-			this->button2->Text = L"Pause";
-			this->button2->UseVisualStyleBackColor = false;
+			this->pause_button->BackColor = System::Drawing::Color::Orange;
+			this->pause_button->Font = (gcnew System::Drawing::Font(L"Microsoft Sans Serif", 9));
+			this->pause_button->Location = System::Drawing::Point(161, 194);
+			this->pause_button->Name = L"pause_button";
+			this->pause_button->Size = System::Drawing::Size(114, 44);
+			this->pause_button->TabIndex = 13;
+			this->pause_button->Text = L"Pause";
+			this->pause_button->UseVisualStyleBackColor = false;
 			// 
-			// button3
+			// reset_button
 			// 
-			this->button3->BackColor = System::Drawing::Color::Red;
-			this->button3->Font = (gcnew System::Drawing::Font(L"Microsoft Sans Serif", 9));
-			this->button3->Location = System::Drawing::Point(88, 245);
-			this->button3->Name = L"button3";
-			this->button3->Size = System::Drawing::Size(114, 44);
-			this->button3->TabIndex = 14;
-			this->button3->Text = L"Reset";
-			this->button3->UseVisualStyleBackColor = false;
+			this->reset_button->BackColor = System::Drawing::Color::Red;
+			this->reset_button->Font = (gcnew System::Drawing::Font(L"Microsoft Sans Serif", 9));
+			this->reset_button->Location = System::Drawing::Point(88, 245);
+			this->reset_button->Name = L"reset_button";
+			this->reset_button->Size = System::Drawing::Size(114, 44);
+			this->reset_button->TabIndex = 14;
+			this->reset_button->Text = L"Reset";
+			this->reset_button->UseVisualStyleBackColor = false;
+			this->reset_button->Click += gcnew System::EventHandler(this, &MyForm::button3_Click);
 			// 
 			// button4
 			// 
@@ -521,26 +541,26 @@ namespace CppWinForm1 {
 			this->label21->TabIndex = 36;
 			this->label21->Text = L"Tasks completed";
 			// 
-			// label19
+			// number_processors
 			// 
-			this->label19->AutoSize = true;
-			this->label19->BackColor = System::Drawing::SystemColors::HighlightText;
-			this->label19->Location = System::Drawing::Point(185, 332);
-			this->label19->Name = L"label19";
-			this->label19->Size = System::Drawing::Size(25, 16);
-			this->label19->TabIndex = 37;
-			this->label19->Text = L"0/0";
+			this->number_processors->AutoSize = true;
+			this->number_processors->BackColor = System::Drawing::SystemColors::HighlightText;
+			this->number_processors->Location = System::Drawing::Point(185, 332);
+			this->number_processors->Name = L"number_processors";
+			this->number_processors->Size = System::Drawing::Size(25, 16);
+			this->number_processors->TabIndex = 37;
+			this->number_processors->Text = L"0/0";
 			// 
-			// label22
+			// running_tasks
 			// 
-			this->label22->AutoSize = true;
-			this->label22->BackColor = System::Drawing::SystemColors::HighlightText;
-			this->label22->Location = System::Drawing::Point(185, 362);
-			this->label22->Name = L"label22";
-			this->label22->Size = System::Drawing::Size(14, 16);
-			this->label22->TabIndex = 38;
-			this->label22->Text = L"0";
-			this->label22->Click += gcnew System::EventHandler(this, &MyForm::label22_Click);
+			this->running_tasks->AutoSize = true;
+			this->running_tasks->BackColor = System::Drawing::SystemColors::HighlightText;
+			this->running_tasks->Location = System::Drawing::Point(185, 362);
+			this->running_tasks->Name = L"running_tasks";
+			this->running_tasks->Size = System::Drawing::Size(14, 16);
+			this->running_tasks->TabIndex = 38;
+			this->running_tasks->Text = L"0";
+			this->running_tasks->Click += gcnew System::EventHandler(this, &MyForm::label22_Click);
 			// 
 			// label23
 			// 
@@ -551,6 +571,7 @@ namespace CppWinForm1 {
 			this->label23->Size = System::Drawing::Size(14, 16);
 			this->label23->TabIndex = 39;
 			this->label23->Text = L"0";
+			this->label23->Click += gcnew System::EventHandler(this, &MyForm::label23_Click);
 			// 
 			// label24
 			// 
@@ -622,12 +643,28 @@ namespace CppWinForm1 {
 			this->label30->TabIndex = 46;
 			this->label30->Text = L"0/0";
 			// 
+			// processors_per_task2
+			// 
+			this->processors_per_task2->Location = System::Drawing::Point(245, 130);
+			this->processors_per_task2->Name = L"processors_per_task2";
+			this->processors_per_task2->Size = System::Drawing::Size(30, 22);
+			this->processors_per_task2->TabIndex = 47;
+			// 
+			// cycles_per_task2
+			// 
+			this->cycles_per_task2->Location = System::Drawing::Point(245, 160);
+			this->cycles_per_task2->Name = L"cycles_per_task2";
+			this->cycles_per_task2->Size = System::Drawing::Size(30, 22);
+			this->cycles_per_task2->TabIndex = 48;
+			// 
 			// MyForm
 			// 
 			this->AutoScaleDimensions = System::Drawing::SizeF(8, 16);
 			this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::Font;
 			this->BackColor = System::Drawing::SystemColors::WindowFrame;
 			this->ClientSize = System::Drawing::Size(1066, 678);
+			this->Controls->Add(this->cycles_per_task2);
+			this->Controls->Add(this->processors_per_task2);
 			this->Controls->Add(this->label30);
 			this->Controls->Add(this->label29);
 			this->Controls->Add(this->label28);
@@ -636,8 +673,8 @@ namespace CppWinForm1 {
 			this->Controls->Add(this->label25);
 			this->Controls->Add(this->label24);
 			this->Controls->Add(this->label23);
-			this->Controls->Add(this->label22);
-			this->Controls->Add(this->label19);
+			this->Controls->Add(this->running_tasks);
+			this->Controls->Add(this->number_processors);
 			this->Controls->Add(this->label21);
 			this->Controls->Add(this->label20);
 			this->Controls->Add(this->label18);
@@ -659,16 +696,16 @@ namespace CppWinForm1 {
 			this->Controls->Add(this->button6);
 			this->Controls->Add(this->button5);
 			this->Controls->Add(this->button4);
-			this->Controls->Add(this->button3);
-			this->Controls->Add(this->button2);
-			this->Controls->Add(this->button1);
-			this->Controls->Add(this->textBox4);
+			this->Controls->Add(this->reset_button);
+			this->Controls->Add(this->pause_button);
+			this->Controls->Add(this->start_button);
+			this->Controls->Add(this->cycles_per_task1);
 			this->Controls->Add(this->label8);
-			this->Controls->Add(this->textBox3);
+			this->Controls->Add(this->processors_per_task1);
 			this->Controls->Add(this->label7);
-			this->Controls->Add(this->textBox2);
+			this->Controls->Add(this->clock_cycle_time);
 			this->Controls->Add(this->label6);
-			this->Controls->Add(this->textBox1);
+			this->Controls->Add(this->chance_task);
 			this->Controls->Add(this->label5);
 			this->Controls->Add(this->label4);
 			this->Controls->Add(this->label3);
@@ -691,5 +728,7 @@ namespace CppWinForm1 {
 	private: System::Void label18_Click(System::Object^ sender, System::EventArgs^ e) {}
 	private: System::Void label17_Click(System::Object^ sender, System::EventArgs^ e) {}
 	private: System::Void label22_Click(System::Object^ sender, System::EventArgs^ e) {}
+	private: System::Void button3_Click(System::Object^ sender, System::EventArgs^ e) {}
+	private: System::Void label23_Click(System::Object^ sender, System::EventArgs^ e) {}
 };
 }
