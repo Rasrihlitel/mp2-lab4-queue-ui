@@ -7,6 +7,7 @@ namespace CppWinForm1 {
 
 	using namespace System;
 	using namespace System::ComponentModel;
+	using namespace System::Globalization;
 	using namespace System::Collections;
 	using namespace System::Windows::Forms;
 	using namespace System::Data;
@@ -32,6 +33,47 @@ namespace CppWinForm1 {
 			//
 			//TODO: Add the constructor code here
 			//
+			queue_capacity = 100;
+
+			processors = gcnew array<ProcessorState^>(9);
+			for (int i = 0; i < 9; ++i)
+				processors[i] = gcnew ProcessorState();
+			proc_buttons = gcnew array<Button^>(9);
+			proc_buttons[0] = button4;
+			proc_buttons[1] = button5;
+			proc_buttons[2] = button6;
+			proc_buttons[3] = button7;
+			proc_buttons[4] = button8;
+			proc_buttons[5] = button9;
+			proc_buttons[6] = button10;
+			proc_buttons[7] = button11;
+			proc_buttons[8] = button12;
+			for (int i = 0; i < 9; ++i)
+				proc_buttons[i]->UseVisualStyleBackColor = false;
+			random = gcnew Random();
+			task_queue = new ::Queue<::Task>(queue_capacity);
+			running = false;
+			paused = false;
+			current_tick = 0;
+			total_received = 0;
+			total_completed = 0;
+			total_missed = 0;
+			total_exec_ticks = 0;
+			total_wait_ticks = 0;
+			busy_ticks = 0;
+			next_task_id = 1;
+			p_arrival = 0.5;
+			tick_ms = 500;
+			min_proc = 1;
+			max_proc = 5;
+			min_cycles = 3;
+			max_cycles = 7;
+			timer1->Tick += gcnew System::EventHandler(this, &MyForm::timer1_Tick);
+			start_button->Click += gcnew System::EventHandler(this, &MyForm::start_button_Click);
+			pause_button->Click += gcnew System::EventHandler(this, &MyForm::pause_button_Click);
+			reset_button->Click += gcnew System::EventHandler(this, &MyForm::reset_button_Click);
+			RefreshUI();
+			UpdateButtons();
 		}
 
 	protected:
@@ -41,7 +83,7 @@ namespace CppWinForm1 {
 		~MyForm()
 		{
 			if (components) delete components;
-			if (timer1) delete timer1;
+			if (task_queue != nullptr) { delete task_queue; }
 
 		}
 	private: System::Windows::Forms::Label^ label1;
@@ -126,9 +168,8 @@ namespace CppWinForm1 {
 		/// Required designer variable.
 		/// </summary>
 		array<ProcessorState^>^ processors;
-		Queue<Task>* task_queue;
+		::Queue<::Task>* task_queue;
 		int queue_capacity;
-
 		int current_tick;
 		int total_received;
 		int total_completed;
@@ -137,18 +178,15 @@ namespace CppWinForm1 {
 		int total_wait_ticks;
 		long long busy_ticks;
 		int next_task_id;
-
 		bool running;
 		bool paused;
-
 		double p_arrival;
 		int tick_ms;
 		int min_proc;
 		int max_proc;
 		int min_cycles;
 		int max_cycles;
-
-		Random^ rng;
+		Random^ random;
 		array<Button^>^ proc_buttons;
 
 
@@ -855,6 +893,305 @@ namespace CppWinForm1 {
 	private: System::Void label22_Click(System::Object^ sender, System::EventArgs^ e) {}
 	private: System::Void button3_Click(System::Object^ sender, System::EventArgs^ e) {}
 	private: System::Void label23_Click(System::Object^ sender, System::EventArgs^ e) {}
-private: System::Void label19_Click(System::Object^ sender, System::EventArgs^ e) {}
+	private: System::Void label19_Click(System::Object^ sender, System::EventArgs^ e) {}
+	private: bool ReadRange(TextBox^ a, TextBox^ b, int low, int high, int% lo, int% hi){
+		int x, y;
+		if (!Int32::TryParse(a->Text->Trim(), x)) return false;
+		if (!Int32::TryParse(b->Text->Trim(), y)) return false;
+		if (x > y) { int t = x; x = y; y = t; }
+		if (x < low || y > high) return false;
+		lo = x; hi = y;
+		return true;
+	}
+	private: bool ReadConfig(){
+		double p;
+		String^ s = chance_task->Text->Trim()->Replace(',', '.');
+		if (!Double::TryParse(s, NumberStyles::Float, CultureInfo::InvariantCulture, p)
+			|| p < 0.0 || p > 1.0){
+			MessageBox::Show(L"Chance must be from 0 to 1.");
+			return false;
+		}
+		int interval;
+		if (!Int32::TryParse(clock_cycle_time->Text->Trim(), interval) || interval < 1){
+			MessageBox::Show(L"Clock cycle time must be a positive integer (ms).");
+			return false;
+		}
+		int pmin, pmax;
+		if (!ReadRange(processors_per_task1, processors_per_task2, 1, 9, pmin, pmax)){
+			MessageBox::Show(L"Processors per task: 1..9 and min <= max.");
+			return false;
+		}
+		int cmin, cmax;
+		if (!ReadRange(cycles_per_task1, cycles_per_task2, 1, 10000, cmin, cmax)){
+			MessageBox::Show(L"Cycles per task: positive and min <= max.");
+			return false;
+		}
+		p_arrival = p;
+		tick_ms = interval;
+		min_proc = pmin; max_proc = pmax;
+		min_cycles = cmin; max_cycles = cmax;
+		return true;
+	}
+
+private: void ResetState(){
+	if (task_queue != nullptr)
+		delete task_queue;
+	task_queue = new ::Queue<::Task>(queue_capacity);
+	for (int i = 0; i < 9; ++i)
+		processors[i] = gcnew ProcessorState();
+	current_tick = 0;
+	total_received = 0;
+	total_completed = 0;
+	total_missed = 0;
+	total_exec_ticks = 0;
+	total_wait_ticks = 0;
+	busy_ticks = 0;
+	next_task_id = 1;
+}
+
+private: int FreeProcessors(){
+	int n = 0;
+	for (int i = 0; i < 9; ++i)
+		if (!processors[i]->busy) ++n;
+	return n;
+}
+
+private: int BusyProcessors(){
+	int n = 0;
+	for (int i = 0; i < 9; ++i)
+		if (processors[i]->busy) ++n;
+	return n;
+}
+
+private: int RunningTaskCount(){
+	int count = 0;
+	for (int i = 0; i < 9; ++i){
+		if (!processors[i]->busy) continue;
+		bool seen = false;
+		for (int j = 0; j < i; ++j)
+			if (processors[j]->busy && processors[j]->task_id == processors[i]->task_id){
+				seen = true; break;
+			}
+		if (!seen) ++count;
+	}
+	return count;
+}
+
+private: static String^ ToText(long long value){
+	return String::Format(L"{0}", value);
+}
+
+private: void LogEvent(String^ text){
+	listBox3->Items->Add(text);
+	if (listBox3->Items->Count > 400)
+		listBox3->Items->RemoveAt(0);
+	listBox3->TopIndex = listBox3->Items->Count - 1;
+}
+
+private: void UpdateButtons(){
+	start_button->Enabled = !(running && !paused);
+	pause_button->Enabled = running;
+	pause_button->Text = paused ? L"Resume" : L"Pause";
+}
+
+private: void DispatchQueue(){
+	while (!task_queue->isEmpty()){
+		Task t = task_queue->front();
+		if (FreeProcessors() < t.u)
+			break;
+		task_queue->pop();
+		int id = next_task_id++;
+		int assigned = 0;
+		for (int i = 0; i < 9 && assigned < t.u; ++i){
+			if (!processors[i]->busy){
+				processors[i]->busy = true;
+				processors[i]->remaining_time = t.time;
+				processors[i]->total_time = t.time;
+				processors[i]->task_id = id;
+				++assigned;
+			}
+		}
+		array<Object^>^ args = gcnew array<Object^>(4);
+		args[0] = current_tick + 1;
+		args[1] = id;
+		args[2] = t.u;
+		args[3] = t.time;
+		LogEvent(String::Format(
+			L"[{0}] Task #{1} started: {2} CPU, {3} cycles", args));
+	}
+}
+
+private: void Tick(){
+	total_exec_ticks += RunningTaskCount();
+	for (int i = 0; i < 9; ++i)
+		if (processors[i]->busy)
+			--processors[i]->remaining_time;
+	for (int i = 0; i < 9; ++i){
+		if (!processors[i]->busy || processors[i]->remaining_time > 0)
+			continue;
+		int id = processors[i]->task_id;
+		for (int j = 0; j < 9; ++j){
+			if (processors[j]->busy && processors[j]->task_id == id){
+				processors[j]->busy = false;
+				processors[j]->remaining_time = 0;
+				processors[j]->total_time = 0;
+				processors[j]->task_id = -1;
+			}
+		}
+		++total_completed;
+		LogEvent(String::Format(L"[{0}] Task #{1} completed", current_tick + 1, id));
+	}
+	DispatchQueue();
+	if (random->NextDouble() < p_arrival){
+		Task t;
+		t.u = random->Next(min_proc, max_proc + 1);
+		t.time = random->Next(min_cycles, max_cycles + 1);
+		++total_received;
+		if (task_queue->isFull()){
+			++total_missed;
+			LogEvent(String::Format(
+				L"[{0}] Task missed (queue full): {1} CPU, {2} cycles",
+				current_tick + 1, t.u, t.time));
+		}
+		else{
+			task_queue->push(t);
+			LogEvent(String::Format(
+				L"[{0}] Task arrived: {1} CPU, {2} cycles",
+				current_tick + 1, t.u, t.time));
+		}
+	}
+	DispatchQueue();
+	++current_tick;
+	busy_ticks += BusyProcessors();
+	total_wait_ticks += task_queue->getSize();
+}
+
+private: void RefreshUI(){
+	array<Color>^ palette = gcnew array<Color>(9);
+	palette[0] = Color::LightBlue;
+	palette[1] = Color::LightGreen;
+	palette[2] = Color::Khaki;
+	palette[3] = Color::Plum;
+	palette[4] = Color::Salmon;
+	palette[5] = Color::LightCyan;
+	palette[6] = Color::MistyRose;
+	palette[7] = Color::PaleGreen;
+	palette[8] = Color::Wheat;
+	for (int i = 0; i < 9; ++i){
+		if (!processors[i]->busy){
+			proc_buttons[i]->Text = L"0";
+			proc_buttons[i]->BackColor = SystemColors::Control;
+		}
+		else{
+			proc_buttons[i]->Text = ToText(processors[i]->remaining_time);
+			proc_buttons[i]->BackColor =
+				palette[(processors[i]->task_id - 1) % 9];
+		}
+	}
+	listBox1->BeginUpdate();
+	listBox1->Items->Clear();
+	for (int i = 0; i < 9; ++i){
+		if (!processors[i]->busy) continue;
+		int id = processors[i]->task_id;
+		bool seen = false;
+		for (int j = 0; j < i; ++j)
+			if (processors[j]->busy && processors[j]->task_id == id){
+				seen = true; break;
+			}
+		if (seen) continue;
+		int cpus = 0, rem = 0, total = 0;
+		for (int j = 0; j < 9; ++j){
+			if (processors[j]->busy && processors[j]->task_id == id){
+				++cpus;
+				rem = processors[j]->remaining_time;
+				total = processors[j]->total_time;
+			}
+		}
+		array<Object^>^ args = gcnew array<Object^>(4);
+		args[0] = id;
+		args[1] = cpus;
+		args[2] = rem;
+		args[3] = total;
+		listBox1->Items->Add(String::Format(
+			L"Task #{0}: {1} CPU, {2}/{3} cycles", args));
+	}
+	listBox1->EndUpdate();
+	listBox2->BeginUpdate();
+	listBox2->Items->Clear();
+	for (int i = 0; i < task_queue->getSize(); ++i){
+		Task t = task_queue->at(i);
+		listBox2->Items->Add(String::Format(
+			L"{0} CPU, {1} cycles", t.u, t.time));
+	}
+	listBox2->EndUpdate();
+	number_processors->Text = String::Format(
+		L"{0}/{1}", BusyProcessors(), 9);
+	running_tasks->Text = ToText(RunningTaskCount());
+	label23->Text = ToText(task_queue->getSize());
+	label24->Text = ToText(current_tick);
+	label25->Text = ToText(total_received);
+	label26->Text = ToText(total_completed);
+	label27->Text = ToText(total_missed);
+	label28->Text = ToText(total_exec_ticks);
+	label29->Text = ToText(total_wait_ticks);
+	double load = 0.0;
+	if (current_tick > 0)
+		load = (double)busy_ticks / ((double)current_tick * 9.0);
+	label30->Text = String::Format(
+		CultureInfo::InvariantCulture, L"{0:F1}%", load * 100.0);
+}
+
+private: System::Void timer1_Tick(System::Object^ sender, System::EventArgs^ e){
+	if (!running || paused) return;
+	Tick();
+	RefreshUI();
+}
+
+private: System::Void start_button_Click(System::Object^ sender, System::EventArgs^ e){
+	if (running && !paused) return;
+	if (running && paused){
+		paused = false;
+		timer1->Start();
+		LogEvent(L"Simulation resumed");
+		UpdateButtons();
+		return;
+	}
+	if (!ReadConfig()) return;
+	ResetState();
+	running = true;
+	paused = false;
+	listBox3->Items->Clear();
+	LogEvent(L"Simulation started");
+	timer1->Interval = tick_ms;
+	timer1->Start();
+	UpdateButtons();
+	RefreshUI();
+}
+
+private: System::Void pause_button_Click(System::Object^ sender, System::EventArgs^ e){
+	if (!running) return;
+	if (paused){
+		paused = false;
+		timer1->Start();
+		LogEvent(L"Simulation resumed");
+	}
+	else{
+		paused = true;
+		timer1->Stop();
+		LogEvent(L"Simulation paused");
+	}
+	UpdateButtons();
+}
+
+private: System::Void reset_button_Click(System::Object^ sender, System::EventArgs^ e){
+	timer1->Stop();
+	running = false;
+	paused = false;
+	ResetState();
+	listBox3->Items->Clear();
+	LogEvent(L"Simulation reset");
+	UpdateButtons();
+	RefreshUI();
+}
 };
 }
