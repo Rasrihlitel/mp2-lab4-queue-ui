@@ -1,4 +1,5 @@
 #include "MyForm.h"
+#include "../mp2-lab4-queue_ui/queue/Queue.h"
 using namespace System;
 using namespace System::Windows::Forms;
 

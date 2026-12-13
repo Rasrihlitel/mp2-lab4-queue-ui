@@ -24,6 +24,7 @@ public:
 		size = obj.size;
 		head = obj.head;
 		tail = obj.tail;
+		pMem = new T[memSize];
 		if (tail < head) {
 			for (int i = 0; i <= tail; i++) {
 				pMem[i] = obj.pMem[i];
@@ -38,6 +39,7 @@ public:
 			}
 		}
 	}
+	~Queue() { delete[] pMem; }
 	Queue<T>& operator=(const Queue<T>& obj) {
 		if (this != &obj) {
 			if (memSize != obj.memSize) {
@@ -58,6 +60,8 @@ public:
 	const T& front() const { return pMem[head]; }
 	T& back() { return pMem[tail]; }
 	const T& back() const { return pMem[tail]; }
+	T& at(int index) { return pMem[(head + index) % memSize]; }
+	const T& at(int index) const { return pMem[(head + index) % memSize]; }
 	void clear() { head = 0; tail = -1; size = 0; }
 	int getSize() const { return size; }
 	int getCapacity() const { return memSize; }
@@ -67,7 +71,7 @@ public:
 		pMem[tail] = el;
 		size++;
 	}
-	T& pop() {
+	T pop() {
 		T temp = pMem[head];
 		if (head == memSize - 1) head = -1;
 		head++;

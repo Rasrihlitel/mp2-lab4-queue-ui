@@ -1,4 +1,6 @@
 #include <msclr/marshal_cppstd.h>
+#include "../mp2-lab4-queue_ui/queue/Queue.h"
+#include "../mp2-lab4-queue_ui/queue/Task.h"
 #pragma once
 
 namespace CppWinForm1 {
@@ -9,6 +11,14 @@ namespace CppWinForm1 {
 	using namespace System::Windows::Forms;
 	using namespace System::Data;
 	using namespace System::Drawing;
+
+	ref struct ProcessorState {
+		bool busy;
+		int remaining_time;
+		int total_time;
+		int task_id;
+		ProcessorState() : busy(false), remaining_time(0), total_time(0), task_id(-1) {}
+	};
 
 	/// <summary>
 	/// Summary for MyForm
@@ -30,10 +40,9 @@ namespace CppWinForm1 {
 		/// </summary>
 		~MyForm()
 		{
-			if (components)
-			{
-				delete components;
-			}
+			if (components) delete components;
+			if (timer1) delete timer1;
+
 		}
 	private: System::Windows::Forms::Label^ label1;
 	private: System::Windows::Forms::Label^ label2;
@@ -95,6 +104,16 @@ namespace CppWinForm1 {
 	private: System::Windows::Forms::TextBox^ processors_per_task2;
 	private: System::Windows::Forms::TextBox^ cycles_per_task2;
 
+	private: System::Windows::Forms::Label^ label22;
+	private: System::Windows::Forms::Label^ label31;
+	private: System::Windows::Forms::Timer^ timer1;
+	private: System::Windows::Forms::ListBox^ listBox1;
+	private: System::Windows::Forms::ListBox^ listBox2;
+	private: System::Windows::Forms::Label^ label19;
+	private: System::Windows::Forms::ListBox^ listBox3;
+
+	private: System::ComponentModel::IContainer^ components;
+
 
 
 	protected:
@@ -106,7 +125,32 @@ namespace CppWinForm1 {
 		/// <summary>
 		/// Required designer variable.
 		/// </summary>
-		System::ComponentModel::Container ^components;
+		array<ProcessorState^>^ processors;
+		Queue<Task>* task_queue;
+		int queue_capacity;
+
+		int current_tick;
+		int total_received;
+		int total_completed;
+		int total_missed;
+		int total_exec_ticks;
+		int total_wait_ticks;
+		long long busy_ticks;
+		int next_task_id;
+
+		bool running;
+		bool paused;
+
+		double p_arrival;
+		int tick_ms;
+		int min_proc;
+		int max_proc;
+		int min_cycles;
+		int max_cycles;
+
+		Random^ rng;
+		array<Button^>^ proc_buttons;
+
 
 #pragma region Windows Form Designer generated code
 		/// <summary>
@@ -115,6 +159,7 @@ namespace CppWinForm1 {
 		/// </summary>
 		void InitializeComponent(void)
 		{
+			this->components = (gcnew System::ComponentModel::Container());
 			this->label1 = (gcnew System::Windows::Forms::Label());
 			this->label2 = (gcnew System::Windows::Forms::Label());
 			this->label3 = (gcnew System::Windows::Forms::Label());
@@ -163,6 +208,13 @@ namespace CppWinForm1 {
 			this->label30 = (gcnew System::Windows::Forms::Label());
 			this->processors_per_task2 = (gcnew System::Windows::Forms::TextBox());
 			this->cycles_per_task2 = (gcnew System::Windows::Forms::TextBox());
+			this->label22 = (gcnew System::Windows::Forms::Label());
+			this->label31 = (gcnew System::Windows::Forms::Label());
+			this->timer1 = (gcnew System::Windows::Forms::Timer(this->components));
+			this->listBox1 = (gcnew System::Windows::Forms::ListBox());
+			this->listBox2 = (gcnew System::Windows::Forms::ListBox());
+			this->label19 = (gcnew System::Windows::Forms::Label());
+			this->listBox3 = (gcnew System::Windows::Forms::ListBox());
 			this->SuspendLayout();
 			// 
 			// label1
@@ -657,12 +709,85 @@ namespace CppWinForm1 {
 			this->cycles_per_task2->Size = System::Drawing::Size(30, 22);
 			this->cycles_per_task2->TabIndex = 48;
 			// 
+			// label22
+			// 
+			this->label22->AutoSize = true;
+			this->label22->BackColor = System::Drawing::Color::Turquoise;
+			this->label22->Font = (gcnew System::Drawing::Font(L"Microsoft Sans Serif", 12));
+			this->label22->ForeColor = System::Drawing::SystemColors::ActiveCaptionText;
+			this->label22->Location = System::Drawing::Point(1095, 6);
+			this->label22->Name = L"label22";
+			this->label22->Size = System::Drawing::Size(72, 25);
+			this->label22->TabIndex = 50;
+			this->label22->Text = L"Queue";
+			// 
+			// label31
+			// 
+			this->label31->AutoSize = true;
+			this->label31->BackColor = System::Drawing::Color::Firebrick;
+			this->label31->Font = (gcnew System::Drawing::Font(L"Microsoft Sans Serif", 12));
+			this->label31->ForeColor = System::Drawing::SystemColors::ButtonHighlight;
+			this->label31->Location = System::Drawing::Point(560, 452);
+			this->label31->Name = L"label31";
+			this->label31->Size = System::Drawing::Size(72, 25);
+			this->label31->TabIndex = 51;
+			this->label31->Text = L"Events";
+			// 
+			// listBox1
+			// 
+			this->listBox1->BackColor = System::Drawing::SystemColors::ActiveBorder;
+			this->listBox1->FormattingEnabled = true;
+			this->listBox1->ItemHeight = 16;
+			this->listBox1->Location = System::Drawing::Point(891, 32);
+			this->listBox1->Name = L"listBox1";
+			this->listBox1->Size = System::Drawing::Size(155, 644);
+			this->listBox1->TabIndex = 52;
+			// 
+			// listBox2
+			// 
+			this->listBox2->BackColor = System::Drawing::SystemColors::ActiveBorder;
+			this->listBox2->FormattingEnabled = true;
+			this->listBox2->ItemHeight = 16;
+			this->listBox2->Location = System::Drawing::Point(1052, 32);
+			this->listBox2->Name = L"listBox2";
+			this->listBox2->Size = System::Drawing::Size(155, 644);
+			this->listBox2->TabIndex = 53;
+			// 
+			// label19
+			// 
+			this->label19->AutoSize = true;
+			this->label19->BackColor = System::Drawing::Color::GreenYellow;
+			this->label19->Font = (gcnew System::Drawing::Font(L"Microsoft Sans Serif", 12));
+			this->label19->ForeColor = System::Drawing::SystemColors::ActiveCaptionText;
+			this->label19->Location = System::Drawing::Point(916, 6);
+			this->label19->Name = L"label19";
+			this->label19->Size = System::Drawing::Size(109, 25);
+			this->label19->TabIndex = 49;
+			this->label19->Text = L"In progress";
+			this->label19->Click += gcnew System::EventHandler(this, &MyForm::label19_Click);
+			// 
+			// listBox3
+			// 
+			this->listBox3->BackColor = System::Drawing::SystemColors::ActiveBorder;
+			this->listBox3->FormattingEnabled = true;
+			this->listBox3->ItemHeight = 16;
+			this->listBox3->Location = System::Drawing::Point(397, 480);
+			this->listBox3->Name = L"listBox3";
+			this->listBox3->Size = System::Drawing::Size(402, 196);
+			this->listBox3->TabIndex = 54;
+			// 
 			// MyForm
 			// 
 			this->AutoScaleDimensions = System::Drawing::SizeF(8, 16);
 			this->AutoScaleMode = System::Windows::Forms::AutoScaleMode::Font;
 			this->BackColor = System::Drawing::SystemColors::WindowFrame;
-			this->ClientSize = System::Drawing::Size(1066, 678);
+			this->ClientSize = System::Drawing::Size(1211, 678);
+			this->Controls->Add(this->listBox3);
+			this->Controls->Add(this->listBox2);
+			this->Controls->Add(this->listBox1);
+			this->Controls->Add(this->label31);
+			this->Controls->Add(this->label22);
+			this->Controls->Add(this->label19);
 			this->Controls->Add(this->cycles_per_task2);
 			this->Controls->Add(this->processors_per_task2);
 			this->Controls->Add(this->label30);
@@ -730,5 +855,6 @@ namespace CppWinForm1 {
 	private: System::Void label22_Click(System::Object^ sender, System::EventArgs^ e) {}
 	private: System::Void button3_Click(System::Object^ sender, System::EventArgs^ e) {}
 	private: System::Void label23_Click(System::Object^ sender, System::EventArgs^ e) {}
+private: System::Void label19_Click(System::Object^ sender, System::EventArgs^ e) {}
 };
 }
