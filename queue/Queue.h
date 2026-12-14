@@ -66,17 +66,36 @@ public:
 	int getSize() const { return size; }
 	int getCapacity() const { return memSize; }
 	void push(const T& el) {
+		if (isFull()) throw "Очередь заполнена";
 		if (tail == memSize - 1) tail = -1;
 		tail++;
 		pMem[tail] = el;
 		size++;
 	}
 	T pop() {
+		if (isEmpty()) throw "Очередь пуста";
 		T temp = pMem[head];
 		if (head == memSize - 1) head = -1;
 		head++;
 		size--;
 		return temp;
+	}
+	bool operator==(const Queue<T>& obj) const {
+		if (memSize != obj.memSize || size != obj.size) return false;
+		if (tail < head) {
+			for (int i = 0; i <= tail; i++)
+				if (pMem[i] != obj.pMem[i]) return false;
+			for (int i = head; i < memSize; i++)
+				if (pMem[i] != obj.pMem[i]) return false;
+		}
+		else {
+			for (int i = head; i <= tail; i++)
+				if (pMem[i] != obj.pMem[i]) return false;
+		}
+		return false;
+	}
+	bool operator!=(const Queue<T>& obj) const {
+		return !(*this == obj);
 	}
 	bool isFull() { return size == memSize; }
 	bool isEmpty() { return !size; }
