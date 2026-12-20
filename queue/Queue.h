@@ -25,43 +25,49 @@ public:
 		head = obj.head;
 		tail = obj.tail;
 		pMem = new T[memSize];
-		if (tail < head) {
-			for (int i = 0; i <= tail; i++) {
-				pMem[i] = obj.pMem[i];
-			}
-			for (int i = head; i < memSize; i++) {
-				pMem[i] = obj.pMem[i];
-			}
-		}
-		else {
-			for (int i = head; i <= tail; i++) {
-				pMem[i] = obj.pMem[i];
-			}
+		for (int i = 0; i < size; i++){
+			pMem[(head + i) % memSize] = obj.at(i);
 		}
 	}
 	~Queue() { delete[] pMem; }
 	Queue<T>& operator=(const Queue<T>& obj) {
 		if (this != &obj) {
-			if (memSize != obj.memSize) {
-				delete[] pMem;
-				memSize = obj.memSize;
-				pMem = new T[memSize];
-			}
+			T* newMem = new T[obj.memSize];
+			for (int i = 0; i < obj.size; i++)
+				newMem[(obj.head + i) % obj.memSize] = obj.at(i);
+			delete[] pMem;
+			pMem = newMem;
+			memSize = obj.memSize;
 			head = obj.head;
 			tail = obj.tail;
 			size = obj.size;
-			for (int i = 0; i < memSize; i++) {
-				pMem[i] = obj.pMem[i];
-			}
 		}
 		return *this;
 	}
-	T& front() { return pMem[head]; }
-	const T& front() const { return pMem[head]; }
-	T& back() { return pMem[tail]; }
-	const T& back() const { return pMem[tail]; }
-	T& at(int index) { return pMem[(head + index) % memSize]; }
-	const T& at(int index) const { return pMem[(head + index) % memSize]; }
+	T& front() {
+		if (isEmpty()) throw "Очередь пуста";
+		return pMem[head];
+	}
+	const T& front() const {
+		if (isEmpty()) throw "Очередь пуста";
+		return pMem[head];
+	}
+	T& back() {
+		if (isEmpty()) throw "Очередь пуста";
+		return pMem[tail];
+	}
+	const T& back() const {
+		if (isEmpty()) throw "Очередь пуста";
+		return pMem[tail];
+	}
+	T& at(int index) {
+		if (index < 0 || index >= size) throw "Индекс вне очереди";
+		return pMem[(head + index) % memSize];
+	}
+	const T& at(int index) const {
+		if (index < 0 || index >= size) throw "Индекс вне очереди";
+		return pMem[(head + index) % memSize];
+	}
 	void clear() { head = 0; tail = -1; size = 0; }
 	int getSize() const { return size; }
 	int getCapacity() const { return memSize; }
@@ -81,24 +87,16 @@ public:
 		return temp;
 	}
 	bool operator==(const Queue<T>& obj) const {
-		if (memSize != obj.memSize || size != obj.size) return false;
-		if (tail < head) {
-			for (int i = 0; i <= tail; i++)
-				if (pMem[i] != obj.pMem[i]) return false;
-			for (int i = head; i < memSize; i++)
-				if (pMem[i] != obj.pMem[i]) return false;
-		}
-		else {
-			for (int i = head; i <= tail; i++)
-				if (pMem[i] != obj.pMem[i]) return false;
-		}
-		return false;
+		if (size != obj.size) return false;
+		for (int i = 0; i < size; i++)
+			if (at(i) != obj.at(i)) return false;
+		return true;
 	}
 	bool operator!=(const Queue<T>& obj) const {
 		return !(*this == obj);
 	}
-	bool isFull() { return size == memSize; }
-	bool isEmpty() { return !size; }
+	bool isFull() const { return size == memSize; }
+	bool isEmpty() const { return !size; }
 };
 
 #endif //QUEUE_H
