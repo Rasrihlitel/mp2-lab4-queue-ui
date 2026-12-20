@@ -13,11 +13,12 @@ namespace CppWinForm1 {
 	using namespace System::Data;
 	using namespace System::Drawing;
 
+	//Состояние процессора
 	ref struct ProcessorState {
-		bool busy;
-		int remaining_time;
-		int total_time;
-		int task_id;
+		bool busy; //Занят ли процессор
+		int remaining_time; //Сколько тактов осталось задаче
+		int total_time; //Сколько тактов у задачи изначально
+		int task_id; //Номер задачи
 		ProcessorState() : busy(false), remaining_time(0), total_time(0), task_id(-1) {}
 	};
 
@@ -33,11 +34,13 @@ namespace CppWinForm1 {
 			//
 			//TODO: Add the constructor code here
 			//
-			queue_capacity = 100;
 
+			queue_capacity = 100; //Максимальный размер очереди
+			//Массив состояний процессоров - каждый свободный
 			processors = gcnew array<ProcessorState^>(9);
 			for (int i = 0; i < 9; ++i)
 				processors[i] = gcnew ProcessorState();
+			//Сопоставление логических процессоров кнопкам
 			proc_buttons = gcnew array<Button^>(9);
 			proc_buttons[0] = button4;
 			proc_buttons[1] = button5;
@@ -48,30 +51,33 @@ namespace CppWinForm1 {
 			proc_buttons[6] = button10;
 			proc_buttons[7] = button11;
 			proc_buttons[8] = button12;
+			//Можно рисовать другой фон для процессоров
 			for (int i = 0; i < 9; ++i)
 				proc_buttons[i]->UseVisualStyleBackColor = false;
-			random = gcnew Random();
-			task_queue = new ::Queue<::Task>(queue_capacity);
-			running = false;
-			paused = false;
-			current_tick = 0;
-			total_received = 0;
-			total_completed = 0;
-			total_missed = 0;
-			total_exec_ticks = 0;
-			total_wait_ticks = 0;
-			busy_ticks = 0;
-			next_task_id = 1;
-			p_arrival = 0.5;
-			tick_ms = 500;
-			min_proc = 1;
-			max_proc = 5;
-			min_cycles = 3;
-			max_cycles = 7;
+			random = gcnew Random(); //генератор случайных чисел
+			task_queue = new ::Queue<::Task>(queue_capacity); //нативный указатель на очередь
+			running = false; //запущена работа
+			paused = false; //работа на паузе
+			current_tick = 0; //номер текущего такта
+			total_received = 0; //сколько задач пришло
+			total_completed = 0; //Сколько задач завершилось
+			total_missed = 0; //Сколько пропущено из-за полной очереди
+			total_exec_ticks = 0; //суммарные такты выполнения задач
+			total_wait_ticks = 0; //Суммарные такты ожидания в очереди задач
+			busy_ticks = 0; //суммарные такты занятости процессоров
+			next_task_id = 1; //Следующий номер задачи
+			p_arrival = 0.5; //по умолчанию шанс поступления
+			tick_ms = 500; //по умолчанию длительность такта
+			min_proc = 1; //по умолчанию минимально процессоров для задачи
+			max_proc = 5; //по умолчанию максимаьлно процессоров для задачи
+			min_cycles = 3; //по умолчанию минимально тактов для задачи
+			max_cycles = 7; //по умолчанию максимально тактов для задачи
+			//подписка на события - нажимаем на кнопочки и запускается какой-то процесс
 			timer1->Tick += gcnew System::EventHandler(this, &MyForm::timer1_Tick);
 			start_button->Click += gcnew System::EventHandler(this, &MyForm::start_button_Click);
 			pause_button->Click += gcnew System::EventHandler(this, &MyForm::pause_button_Click);
 			reset_button->Click += gcnew System::EventHandler(this, &MyForm::reset_button_Click);
+			//Отрисовка начального состояния
 			RefreshUI();
 			UpdateButtons();
 		}
@@ -82,8 +88,16 @@ namespace CppWinForm1 {
 		/// </summary>
 		~MyForm()
 		{
-			if (components) delete components;
-			if (task_queue != nullptr) { delete task_queue; }
+			//к контейнеру принадлежит таймер
+			if (components) {
+				delete components;
+				components = nullptr;
+			}
+			//удаляем очередь
+			if (task_queue != nullptr) {
+				delete task_queue;
+				task_queue = nullptr;
+			}
 
 		}
 	private: System::Windows::Forms::Label^ label1;
@@ -894,8 +908,12 @@ namespace CppWinForm1 {
 	private: System::Void button3_Click(System::Object^ sender, System::EventArgs^ e) {}
 	private: System::Void label23_Click(System::Object^ sender, System::EventArgs^ e) {}
 	private: System::Void label19_Click(System::Object^ sender, System::EventArgs^ e) {}
+
+	//проверка диапазонов и равенства двух значений
+	//int% low, high - в них записывается результат
 	private: bool ReadRange(TextBox^ a, TextBox^ b, int low, int high, int% lo, int% hi){
 		int x, y;
+		//Проверка на целочисленность
 		if (!Int32::TryParse(a->Text->Trim(), x)) return false;
 		if (!Int32::TryParse(b->Text->Trim(), y)) return false;
 		if (x > y) { int t = x; x = y; y = t; }
@@ -903,7 +921,9 @@ namespace CppWinForm1 {
 		lo = x; hi = y;
 		return true;
 	}
+	//Чтение настроек перед стартом
 	private: bool ReadConfig(){
+		//Шанс попадания - убирает пробелы, заменяет точки
 		double p;
 		String^ s = chance_task->Text->Trim()->Replace(',', '.');
 		if (!Double::TryParse(s, NumberStyles::Float, CultureInfo::InvariantCulture, p)
@@ -911,34 +931,41 @@ namespace CppWinForm1 {
 			MessageBox::Show(L"Chance must be from 0 to 1.");
 			return false;
 		}
+		//длительность такта
 		int interval;
 		if (!Int32::TryParse(clock_cycle_time->Text->Trim(), interval) || interval < 1){
 			MessageBox::Show(L"Clock cycle time must be a positive integer (ms).");
 			return false;
 		}
+		//диапазон процессоров на задачу
 		int pmin, pmax;
 		if (!ReadRange(processors_per_task1, processors_per_task2, 1, 9, pmin, pmax)){
 			MessageBox::Show(L"Processors per task: 1..9 and min <= max.");
 			return false;
 		}
+		//диапазон тактов на задачу
 		int cmin, cmax;
 		if (!ReadRange(cycles_per_task1, cycles_per_task2, 1, 10000, cmin, cmax)){
 			MessageBox::Show(L"Cycles per task: positive and min <= max.");
 			return false;
 		}
+		//Присваивание всех данных после проверки
 		p_arrival = p;
 		tick_ms = interval;
 		min_proc = pmin; max_proc = pmax;
 		min_cycles = cmin; max_cycles = cmax;
 		return true;
 	}
-
+//Сброс работы
 private: void ResetState(){
+	//Удаление старой очереди и создание новой пустой
 	if (task_queue != nullptr)
 		delete task_queue;
 	task_queue = new ::Queue<::Task>(queue_capacity);
+	//все процессоры снова свободны
 	for (int i = 0; i < 9; ++i)
 		processors[i] = gcnew ProcessorState();
+	//обнуление счетчиков
 	current_tick = 0;
 	total_received = 0;
 	total_completed = 0;
@@ -948,26 +975,30 @@ private: void ResetState(){
 	busy_ticks = 0;
 	next_task_id = 1;
 }
-
+	   //Подсчет свободных процессоров
 private: int FreeProcessors(){
 	int n = 0;
 	for (int i = 0; i < 9; ++i)
 		if (!processors[i]->busy) ++n;
 	return n;
 }
-
+	   //подсчет занятых процессоров
 private: int BusyProcessors(){
 	int n = 0;
 	for (int i = 0; i < 9; ++i)
 		if (processors[i]->busy) ++n;
 	return n;
 }
-
+	   //подсчет, сколько разных задач выполняется
 private: int RunningTaskCount(){
 	int count = 0;
+	//идем по процессорам
 	for (int i = 0; i < 9; ++i){
+		//если процессор не занят - скип
 		if (!processors[i]->busy) continue;
 		bool seen = false;
+		//Если процессор занят, смотрим, встречался ли уже его номер задачи раньше
+		//Если нет, то новая задача - инкремент
 		for (int j = 0; j < i; ++j)
 			if (processors[j]->busy && processors[j]->task_id == processors[i]->task_id){
 				seen = true; break;
@@ -976,32 +1007,39 @@ private: int RunningTaskCount(){
 	}
 	return count;
 }
-
+	   //преобразование числа в строку для вывода в графику
 private: static String^ ToText(long long value){
 	return String::Format(L"{0}", value);
 }
-
+	   //добавление строки в список событий
 private: void LogEvent(String^ text){
 	listBox3->Items->Add(text);
 	if (listBox3->Items->Count > 400)
 		listBox3->Items->RemoveAt(0);
+	//прокручивает список к последней строке
 	listBox3->TopIndex = listBox3->Items->Count - 1;
 }
-
+	   //старт недоступен пока идет работа
+	   //пауза доступна только во время работы
+	   //если стоим на паузе - кнопка называется resume
 private: void UpdateButtons(){
 	start_button->Enabled = !(running && !paused);
 	pause_button->Enabled = running;
 	pause_button->Text = paused ? L"Resume" : L"Pause";
 }
-
+	   //распределение задач по процессорам
 private: void DispatchQueue(){
+	//пока очередь не пустая берем новую задачу
 	while (!task_queue->isEmpty()){
 		Task t = task_queue->front();
+		//если свободных меньше, чем нужно - выходим
 		if (FreeProcessors() < t.u)
 			break;
-		task_queue->pop();
+		task_queue->pop(); //убираем задачу из очереди
+		//выделяем задаче номер и процессоры
 		int id = next_task_id++;
 		int assigned = 0;
+		//идем поп роцессорам и занимаем свободные
 		for (int i = 0; i < 9 && assigned < t.u; ++i){
 			if (!processors[i]->busy){
 				processors[i]->busy = true;
@@ -1011,6 +1049,7 @@ private: void DispatchQueue(){
 				++assigned;
 			}
 		}
+		//пишем событие о старте
 		array<Object^>^ args = gcnew array<Object^>(4);
 		args[0] = current_tick + 1;
 		args[1] = id;
@@ -1020,16 +1059,20 @@ private: void DispatchQueue(){
 			L"[{0}] Task #{1} started: {2} CPU, {3} cycles", args));
 	}
 }
-
+	   //один такт симуляции
 private: void Tick(){
+	//считаем сколько задач выполняется в этом такте и добавляем к статистике
 	total_exec_ticks += RunningTaskCount();
+	//уменьшение оставшегося времени на 1, если процессор занят
 	for (int i = 0; i < 9; ++i)
 		if (processors[i]->busy)
 			--processors[i]->remaining_time;
+	//поиск занятого процессора у которого время - 0
 	for (int i = 0; i < 9; ++i){
 		if (!processors[i]->busy || processors[i]->remaining_time > 0)
 			continue;
 		int id = processors[i]->task_id;
+		//освобождаем все процессоры это задачи
 		for (int j = 0; j < 9; ++j){
 			if (processors[j]->busy && processors[j]->task_id == id){
 				processors[j]->busy = false;
@@ -1038,15 +1081,21 @@ private: void Tick(){
 				processors[j]->task_id = -1;
 			}
 		}
+		//увеличение счетчика завершенных и запись события
 		++total_completed;
 		LogEvent(String::Format(L"[{0}] Task #{1} completed", current_tick + 1, id));
 	}
+	//запуск задач из очереди
+	//пытаемся запустить все ожидающие задачи
 	DispatchQueue();
+	//выбираем рандом число и если меньше чем укаазано то берем задачку
 	if (random->NextDouble() < p_arrival){
 		Task t;
+		//рандом выбираются такты и процессоры из диапазона
 		t.u = random->Next(min_proc, max_proc + 1);
 		t.time = random->Next(min_cycles, max_cycles + 1);
 		++total_received;
+		//очередь полна - пропускаем, увеличивается пропуск; иначе вставляем в очередь
 		if (task_queue->isFull()){
 			++total_missed;
 			LogEvent(String::Format(
@@ -1060,13 +1109,17 @@ private: void Tick(){
 				current_tick + 1, t.u, t.time));
 		}
 	}
+	//новая задача могла сразу получить свободные процессоры,
+	//поэтому вызываем еще раз
 	DispatchQueue();
+	//завершение тактов - наращивание статистики
 	++current_tick;
 	busy_ticks += BusyProcessors();
 	total_wait_ticks += task_queue->getSize();
 }
-
+	   //отрисовка состояния
 private: void RefreshUI(){
+	//вся палитра
 	array<Color>^ palette = gcnew array<Color>(9);
 	palette[0] = Color::LightBlue;
 	palette[1] = Color::LightGreen;
@@ -1077,6 +1130,7 @@ private: void RefreshUI(){
 	palette[6] = Color::MistyRose;
 	palette[7] = Color::PaleGreen;
 	palette[8] = Color::Wheat;
+	//если не занят - стандартный цвет и 0; иначе оставшиеся такты и новый цвет 
 	for (int i = 0; i < 9; ++i){
 		if (!processors[i]->busy){
 			proc_buttons[i]->Text = L"0";
@@ -1088,8 +1142,10 @@ private: void RefreshUI(){
 				palette[(processors[i]->task_id - 1) % 9];
 		}
 	}
+	//отключение перерисовки во время обновления - список не мигает
 	listBox1->BeginUpdate();
 	listBox1->Items->Clear();
+	//для каждой задачи выводим строку один раз, если номер повторился - пропуск
 	for (int i = 0; i < 9; ++i){
 		if (!processors[i]->busy) continue;
 		int id = processors[i]->task_id;
@@ -1099,6 +1155,7 @@ private: void RefreshUI(){
 				seen = true; break;
 			}
 		if (seen) continue;
+		//считаем сколько процессоров занимает задача - берем оставшееся / общее время
 		int cpus = 0, rem = 0, total = 0;
 		for (int j = 0; j < 9; ++j){
 			if (processors[j]->busy && processors[j]->task_id == id){
@@ -1107,6 +1164,7 @@ private: void RefreshUI(){
 				total = processors[j]->total_time;
 			}
 		}
+		//строим лог
 		array<Object^>^ args = gcnew array<Object^>(4);
 		args[0] = id;
 		args[1] = cpus;
@@ -1115,15 +1173,18 @@ private: void RefreshUI(){
 		listBox1->Items->Add(String::Format(
 			L"Task #{0}: {1} CPU, {2}/{3} cycles", args));
 	}
+	//конец обновления
 	listBox1->EndUpdate();
 	listBox2->BeginUpdate();
 	listBox2->Items->Clear();
+	//проходим по очереди и выводим параметры каждой задачи
 	for (int i = 0; i < task_queue->getSize(); ++i){
 		Task t = task_queue->at(i);
 		listBox2->Items->Add(String::Format(
 			L"{0} CPU, {1} cycles", t.u, t.time));
 	}
 	listBox2->EndUpdate();
+	//статистика
 	number_processors->Text = String::Format(
 		L"{0}/{1}", BusyProcessors(), 9);
 	running_tasks->Text = ToText(RunningTaskCount());
@@ -1134,21 +1195,23 @@ private: void RefreshUI(){
 	label27->Text = ToText(total_missed);
 	label28->Text = ToText(total_exec_ticks);
 	label29->Text = ToText(total_wait_ticks);
+	//подсчет средней нагрузки
 	double load = 0.0;
 	if (current_tick > 0)
 		load = (double)busy_ticks / ((double)current_tick * 9.0);
 	label30->Text = String::Format(
 		CultureInfo::InvariantCulture, L"{0:F1}%", load * 100.0);
 }
-
+	   //таймер
 private: System::Void timer1_Tick(System::Object^ sender, System::EventArgs^ e){
 	if (!running || paused) return;
 	Tick();
 	RefreshUI();
 }
-
+	   //кнопка старта
 private: System::Void start_button_Click(System::Object^ sender, System::EventArgs^ e){
-	if (running && !paused) return;
+	if (running && !paused) return; //если идет то ничего не делать
+	//если пауза - снять и продолжить
 	if (running && paused){
 		paused = false;
 		timer1->Start();
@@ -1156,18 +1219,19 @@ private: System::Void start_button_Click(System::Object^ sender, System::EventAr
 		UpdateButtons();
 		return;
 	}
-	if (!ReadConfig()) return;
-	ResetState();
+	//иначе новый запуск
+	if (!ReadConfig()) return; //чтение настроек
+	ResetState();//сбросить состояние 
 	running = true;
 	paused = false;
-	listBox3->Items->Clear();
-	LogEvent(L"Simulation started");
-	timer1->Interval = tick_ms;
-	timer1->Start();
-	UpdateButtons();
-	RefreshUI();
+	listBox3->Items->Clear(); //почистить события
+	LogEvent(L"Simulation started"); 
+	timer1->Interval = tick_ms; //интервал таймера
+	timer1->Start(); //запуск таймера
+	UpdateButtons(); //обновить кнопки
+	RefreshUI(); //обновить интерфейс
 }
-
+	   //пауза
 private: System::Void pause_button_Click(System::Object^ sender, System::EventArgs^ e){
 	if (!running) return;
 	if (paused){
@@ -1182,7 +1246,7 @@ private: System::Void pause_button_Click(System::Object^ sender, System::EventAr
 	}
 	UpdateButtons();
 }
-
+	   //сброс - остановка времени, сброс сотояний, чистка событий
 private: System::Void reset_button_Click(System::Object^ sender, System::EventArgs^ e){
 	timer1->Stop();
 	running = false;
